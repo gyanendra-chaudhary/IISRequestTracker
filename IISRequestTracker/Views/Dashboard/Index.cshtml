@@ -1,0 +1,924 @@
+﻿@{
+    ViewData["Title"] = "IIS Monitoring Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="dashboard-container">
+    <!-- Header with Status Indicators -->
+    <div class="dashboard-header">
+        <div class="header-title">
+            <h3>IIS Monitoring Dashboard</h3>
+            <div class="status-indicators">
+                <span class="status-dot status-online" title="Server Online"></span>
+                <span class="last-update">Last updated: <span id="lastUpdateTime">--:--</span></span>
+            </div>
+        </div>
+        <div class="header-controls">
+            <div class="auto-refresh-toggle">
+                <label class="switch">
+                    <input type="checkbox" id="autoRefreshToggle" checked>
+                    <span class="slider"></span>
+                </label>
+                <small>Auto-refresh</small>
+            </div>
+            <button class="btn-refresh" id="globalRefresh" title="Refresh All Data">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Key Metrics Row -->
+    <div class="metrics-grid">
+        <div class="metric-card requests-card">
+            <div class="metric-header">
+                <span class="metric-title">Requests/Min</span>
+                <div class="metric-trend" id="requestsTrend">
+                    <i class="fas fa-arrow-up trend-up"></i>
+                    <span>+12%</span>
+                </div>
+            </div>
+            <div class="metric-value" id="requestsPerMin">0</div>
+            <div class="metric-sparkline" id="requestsPerMinSparkline"></div>
+        </div>
+
+        <div class="metric-card duration-card">
+            <div class="metric-header">
+                <span class="metric-title">Avg. Response</span>
+                <div class="metric-trend" id="durationTrend">
+                    <i class="fas fa-arrow-down trend-down"></i>
+                    <span>-5%</span>
+                </div>
+            </div>
+            <div class="metric-value" id="avgDuration">0<span class="unit">ms</span></div>
+            <div class="metric-sparkline" id="durationSparkline"></div>
+        </div>
+
+        <div class="metric-card error-card">
+            <div class="metric-header">
+                <span class="metric-title">Error Rate</span>
+                <div class="metric-trend" id="errorTrend">
+                    <i class="fas fa-arrow-down trend-down"></i>
+                    <span>-2%</span>
+                </div>
+            </div>
+            <div class="metric-value" id="errorRate">0<span class="unit">%</span></div>
+            <div class="metric-sparkline" id="errorRateSparkline"></div>
+        </div>
+
+        <div class="metric-card total-card">
+            <div class="metric-header">
+                <span class="metric-title">Total Requests</span>
+                <div class="metric-trend" id="totalTrend">
+                    <i class="fas fa-arrow-up trend-up"></i>
+                    <span>+8%</span>
+                </div>
+            </div>
+            <div class="metric-value" id="totalRequests">0</div>
+            <div class="metric-sparkline" id="totalRequestsSparkline"></div>
+        </div>
+
+        <div class="metric-card bandwidth-card">
+            <div class="metric-header">
+                <span class="metric-title">Bandwidth</span>
+                <div class="metric-trend">
+                    <i class="fas fa-arrow-up trend-up"></i>
+                    <span>+15%</span>
+                </div>
+            </div>
+            <div class="metric-value" id="bandwidth">0<span class="unit">MB/s</span></div>
+            <div class="metric-sparkline" id="bandwidthSparkline"></div>
+        </div>
+
+        <div class="metric-card cpu-card">
+            <div class="metric-header">
+                <span class="metric-title">CPU Usage</span>
+                <div class="metric-trend">
+                    <i class="fas fa-minus trend-stable"></i>
+                    <span>0%</span>
+                </div>
+            </div>
+            <div class="metric-value" id="cpuUsage">0<span class="unit">%</span></div>
+            <div class="metric-sparkline" id="cpuSparkline"></div>
+        </div>
+    </div>
+
+    <!-- Main Charts Section -->
+    <div class="charts-section">
+        <!-- Primary Chart -->
+        <div class="chart-panel primary-chart">
+            <div class="chart-header">
+                <div class="chart-title">
+                    <h4>Request Traffic Overview</h4>
+                    <span class="chart-subtitle">Real-time monitoring</span>
+                </div>
+                <div class="chart-controls">
+                    <div class="time-range-selector">
+                        <button class="time-btn" data-range="1">1h</button>
+                        <button class="time-btn" data-range="6">6h</button>
+                        <button class="time-btn active" data-range="24">24h</button>
+                        <button class="time-btn" data-range="168">7d</button>
+                    </div>
+                    <button class="chart-expand" title="Expand Chart">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="chart-content">
+                <canvas id="requestTrafficChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Secondary Charts Row -->
+        <div class="secondary-charts">
+            <div class="chart-panel compact-chart">
+                <div class="chart-header-compact">
+                    <h5>HTTP Methods</h5>
+                    <span class="chart-total" id="methodTotal">Total: 0</span>
+                </div>
+                <div class="chart-content">
+                    <canvas id="methodDistributionChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-panel compact-chart">
+                <div class="chart-header-compact">
+                    <h5>Status Codes</h5>
+                    <span class="chart-total" id="statusTotal">Total: 0</span>
+                </div>
+                <div class="chart-content">
+                    <canvas id="statusCodesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-panel compact-chart">
+                <div class="chart-header-compact">
+                    <h5>Response Times</h5>
+                    <span class="chart-average" id="responseAvg">Avg: 0ms</span>
+                </div>
+                <div class="chart-content">
+                    <canvas id="responseTimeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Tables Section -->
+    <div class="tables-section">
+        <!-- Top URLs Table -->
+        <div class="data-panel">
+            <div class="panel-header">
+                <h5>Top Endpoints</h5>
+                <div class="panel-controls">
+                    <select class="sort-select" id="urlSort">
+                        <option value="count">By Requests</option>
+                        <option value="duration">By Duration</option>
+                        <option value="errors">By Errors</option>
+                    </select>
+                    <button class="panel-refresh" title="Refresh">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="data-table" id="tblTopUrls">
+                    <thead>
+                        <tr>
+                            <th>Endpoint</th>
+                            <th>Requests</th>
+                            <th>Avg Time</th>
+                            <th>Error %</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- User Agents Table -->
+        <div class="data-panel">
+            <div class="panel-header">
+                <h5>Client Analytics</h5>
+                <div class="panel-controls">
+                    <div class="view-toggle">
+                        <button class="toggle-btn active" data-view="browsers">Browsers</button>
+                        <button class="toggle-btn" data-view="ips">IPs</button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-container">
+                <table class="data-table" id="tblUserAgents">
+                    <thead>
+                        <tr>
+                            <th>Client</th>
+                            <th>Requests</th>
+                            <th>Share</th>
+                            <th>Last Seen</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Requests Table -->
+        <div class="data-panel full-width">
+            <div class="panel-header">
+                <h5>Live Request Feed</h5>
+                <div class="panel-controls">
+                    <div class="filter-controls">
+                        <select class="filter-select" id="statusFilter">
+                            <option value="">All Status</option>
+                            <option value="2xx">2xx Success</option>
+                            <option value="3xx">3xx Redirect</option>
+                            <option value="4xx">4xx Client Error</option>
+                            <option value="5xx">5xx Server Error</option>
+                        </select>
+                        <select class="filter-select" id="methodFilter">
+                            <option value="">All Methods</option>
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                        </select>
+                    </div>
+                    <div class="live-indicator">
+                        <span class="live-dot"></span>
+                        <small>Live</small>
+                    </div>
+                </div>
+            </div>
+            <div class="table-container scrollable">
+                <table class="data-table compact" id="tblRequests">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                            <th>Endpoint</th>
+                            <th>Duration</th>
+                            <th>Size</th>
+                            <th>Client</th>
+                            <th>User Agent</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Global Styles */
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 13px;
+        line-height: 1.4;
+        background: #f8fafc;
+        margin: 0;
+        padding: 0;
+    }
+
+    .dashboard-container {
+        padding: 12px;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    /* Header Styles */
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        margin-bottom: 16px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .header-title h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+
+    .status-indicators {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        opacity: 0.9;
+    }
+
+    .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .status-online {
+        background: #10b981;
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0%, 100%
+
+    {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.5;
+    }
+
+    }
+
+    .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .auto-refresh-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
+        height: 20px;
+    }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(255,255,255,0.3);
+        transition: .4s;
+        border-radius: 20px;
+    }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+    input:checked + .slider {
+        background-color: #10b981;
+    }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+        }
+
+    .btn-refresh {
+        background: rgba(255,255,255,0.2);
+        border: none;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+        .btn-refresh:hover {
+            background: rgba(255,255,255,0.3);
+            transform: rotate(180deg);
+        }
+
+    /* Metrics Grid */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .metric-card {
+        background: white;
+        border-radius: 8px;
+        padding: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border-left: 4px solid #e5e7eb;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+    .requests-card {
+        border-left-color: #3b82f6;
+    }
+
+    .duration-card {
+        border-left-color: #10b981;
+    }
+
+    .error-card {
+        border-left-color: #ef4444;
+    }
+
+    .total-card {
+        border-left-color: #8b5cf6;
+    }
+
+    .bandwidth-card {
+        border-left-color: #f59e0b;
+    }
+
+    .cpu-card {
+        border-left-color: #06b6d4;
+    }
+
+    .metric-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+
+    .metric-title {
+        font-size: 11px;
+        color: #6b7280;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .metric-trend {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .trend-up {
+        color: #10b981;
+    }
+
+    .trend-down {
+        color: #ef4444;
+    }
+
+    .trend-stable {
+        color: #6b7280;
+    }
+
+    .metric-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 8px;
+        line-height: 1;
+    }
+
+    .unit {
+        font-size: 14px;
+        color: #6b7280;
+        font-weight: 400;
+    }
+
+    .metric-sparkline {
+        height: 30px;
+        opacity: 0.7;
+    }
+
+    /* Charts Section */
+    .charts-section {
+        margin-bottom: 16px;
+    }
+
+    .primary-chart {
+        margin-bottom: 12px;
+    }
+
+    .secondary-charts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+    }
+
+    .chart-panel {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px 0;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .chart-title h4 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #1f2937;
+    }
+
+    .chart-subtitle {
+        font-size: 11px;
+        color: #6b7280;
+        display: block;
+        margin-top: 2px;
+    }
+
+    .chart-header-compact {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+        .chart-header-compact h5 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+    .chart-total, .chart-average {
+        font-size: 10px;
+        color: #6b7280;
+    }
+
+    .chart-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .time-range-selector {
+        display: flex;
+        background: #f3f4f6;
+        border-radius: 6px;
+        padding: 2px;
+    }
+
+    .time-btn {
+        background: transparent;
+        border: none;
+        padding: 6px 12px;
+        font-size: 11px;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+        .time-btn.active, .time-btn:hover {
+            background: white;
+            color: #1f2937;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+    .chart-expand {
+        background: none;
+        border: none;
+        color: #6b7280;
+        cursor: pointer;
+        padding: 6px;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+    }
+
+        .chart-expand:hover {
+            background: #f3f4f6;
+            color: #1f2937;
+        }
+
+    .chart-content {
+        padding: 16px;
+        position: relative;
+    }
+
+    .compact-chart .chart-content {
+        padding: 12px;
+        height: 200px;
+    }
+
+    /* Tables Section */
+    .tables-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    .data-panel.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .data-panel {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+        .panel-header h5 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+    .panel-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sort-select, .filter-select {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-size: 11px;
+        color: #6b7280;
+    }
+
+    .view-toggle {
+        display: flex;
+        background: #f3f4f6;
+        border-radius: 4px;
+        padding: 2px;
+    }
+
+    .toggle-btn {
+        background: transparent;
+        border: none;
+        padding: 4px 8px;
+        font-size: 10px;
+        cursor: pointer;
+        border-radius: 2px;
+        transition: all 0.3s ease;
+        color: #6b7280;
+    }
+
+        .toggle-btn.active {
+            background: white;
+            color: #1f2937;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+    .filter-controls {
+        display: flex;
+        gap: 8px;
+    }
+
+    .live-indicator {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 10px;
+        color: #10b981;
+    }
+
+    .live-dot {
+        width: 6px;
+        height: 6px;
+        background: #10b981;
+        border-radius: 50%;
+        animation: pulse 1.5s infinite;
+    }
+
+    .panel-refresh {
+        background: none;
+        border: none;
+        color: #6b7280;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 4px;
+        font-size: 12px;
+    }
+
+        .panel-refresh:hover {
+            background: #f3f4f6;
+            color: #1f2937;
+        }
+
+    .table-container {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+        .table-container.scrollable {
+            max-height: 400px;
+        }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+        .data-table.compact {
+            font-size: 10px;
+        }
+
+        .data-table th {
+            background: #f9fafb;
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 1px solid #e5e7eb;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table td {
+            padding: 6px 12px;
+            border-bottom: 1px solid #f3f4f6;
+            color: #6b7280;
+        }
+
+        .data-table tr:hover {
+            background: #f9fafb;
+        }
+
+    .text-truncate {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 200px;
+    }
+
+    /* Status badges */
+    .status-badge {
+        padding: 2px 6px;
+        border-radius: 12px;
+        font-size: 9px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .status-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .status-error {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .status-info {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .method-badge {
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+
+    .method-get {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .method-post {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .method-put {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .method-delete {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    /* Responsive Design */
+    @@media (max-width: 1200px) {
+        .metrics-grid
+
+    {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .secondary-charts {
+        grid-template-columns: 1fr;
+    }
+
+    .tables-section {
+        grid-template-columns: 1fr;
+    }
+
+    }
+
+    @@media (max-width: 768px) {
+        .dashboard-container
+
+    {
+        padding: 8px;
+    }
+
+    .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-header {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+    }
+
+    .header-controls {
+        justify-content: center;
+    }
+
+    .chart-header {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+
+    }
+
+    /* Scrollbar Styling */
+    .table-container::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .table-container::-webkit-scrollbar-track {
+        background: #f1f5f9;
+    }
+
+    .table-container::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+    }
+
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+</style>
+
+@section Scripts {
+    <script src="~/lib/microsoft/signalr/dist/browser/signalr.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-sparklines/2.1.2/jquery.sparkline.min.js"></script>
+    <script src="~/js/dashboard.js"></script>
+}

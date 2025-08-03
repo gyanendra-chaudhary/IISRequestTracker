@@ -1,0 +1,1105 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - IIS Request Tracker</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/IISRequestTracker.styles.css" asp-append-version="true" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.94-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z'/%3E%3C/svg%3E">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <div class="loading-text">Loading Dashboard...</div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <header class="main-header">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container-fluid px-4">
+                <!-- Brand -->
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <div class="brand-container">
+                        <div class="brand-icon">
+                            <i class="fas fa-server"></i>
+                        </div>
+                        <div class="brand-text">
+                            <span class="brand-title">IIS Monitor</span>
+                            <span class="brand-subtitle">Real-time Analytics</span>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Mobile Toggle -->
+                <button class="navbar-toggler custom-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false"
+                        aria-label="Toggle navigation">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+
+                <!-- Navigation Menu -->
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="fas fa-home"></i>
+                                <span>Home</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link active" asp-area="" asp-controller="Dashboard" asp-action="Index">
+                                <i class="fas fa-chart-line"></i>
+                                <span>Dashboard</span>
+                                <div class="nav-indicator"></div>
+                            </a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" id="analyticsDropdown" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-analytics"></i>
+                                <span>Analytics</span>
+                            </a>
+                            <ul class="dropdown-menu modern-dropdown">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Analytics" asp-action="Reports"><i class="fas fa-chart-bar"></i>Reports</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Analytics" asp-action="Realtime"><i class="fas fa-clock"></i>Real-time</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Analytics" asp-action="Export"><i class="fas fa-download"></i>Export Data</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>Privacy</span>
+                            </a>
+                        </li>
+                    </ul>
+
+                    <!-- Right Side Menu -->
+                    <ul class="navbar-nav ms-auto">
+                        <!-- Search -->
+                        <li class="nav-item me-3">
+                            <div class="search-container">
+                                <input type="text" class="search-input" placeholder="Search logs..." id="globalSearch">
+                                <i class="fas fa-search search-icon"></i>
+                            </div>
+                        </li>
+
+                        <!-- Notifications -->
+                        <li class="nav-item dropdown me-3 mt-2">
+                            <a class="nav-link notification-bell" id="notificationDropdown" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-bell"></i>
+                                <span class="notification-badge">3</span>
+                            </a>
+                            <ul class="dropdown-menu notification-dropdown">
+                                <li class="dropdown-header">
+                                    <span>Notifications</span>
+                                    <span class="badge bg-primary">3</span>
+                                </li>
+                                <li class="notification-item">
+                                    <div class="notification-content">
+                                        <div class="notification-icon bg-danger">
+                                            <i class="fas fa-exclamation"></i>
+                                        </div>
+                                        <div class="notification-details">
+                                            <div class="notification-title">High Error Rate</div>
+                                            <div class="notification-time">2 minutes ago</div>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <div class="notification-content">
+                                        <div class="notification-icon bg-warning">
+                                            <i class="fas fa-clock"></i>
+                                        </div>
+                                        <div class="notification-details">
+                                            <div class="notification-title">Slow Response Time</div>
+                                            <div class="notification-time">5 minutes ago</div>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="notification-item">
+                                    <div class="notification-content">
+                                        <div class="notification-icon bg-success">
+                                            <i class="fas fa-check"></i>
+                                        </div>
+                                        <div class="notification-details">
+                                            <div class="notification-title">System Healthy</div>
+                                            <div class="notification-time">10 minutes ago</div>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li class="dropdown-footer">
+                                    <a asp-area="" asp-controller="Notifications" asp-action="Index" class="view-all-link">View All Notifications</a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <!-- User Profile -->
+                        <li class="nav-item dropdown">
+                            <a class="nav-link user-profile" id="userDropdown" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <div class="user-avatar">
+                                    <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E" alt="User">
+                                </div>
+                                <span class="user-name">Admin</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </a>
+                            <ul class="dropdown-menu user-dropdown">
+                                <li class="dropdown-header">
+                                    <div class="user-info">
+                                        <div class="user-avatar-large">
+                                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23667eea'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E" alt="User">
+                                        </div>
+                                        <div class="user-details">
+                                            <div class="user-name-large">Administrator</div>
+                                            <div class="user-email">admin@company.com</div>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Index"><i class="fas fa-user"></i>Profile</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Settings" asp-action="Index"><i class="fas fa-cog"></i>Settings</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Help" asp-action="Index"><i class="fas fa-question-circle"></i>Help</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" asp-area="" asp-controller="Account" asp-action="Logout"><i class="fas fa-sign-out-alt"></i>Logout</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Breadcrumb -->
+        <div class="breadcrumb-container">
+            <div class="container-fluid px-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a asp-area="" asp-controller="Home" asp-action="Index"><i class="fas fa-home"></i>Home</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            <i class="fas fa-chart-line"></i>Dashboard
+                        </li>
+                    </ol>
+                </nav>
+                <div class="page-actions">
+                    <button class="btn btn-outline-primary btn-sm me-2" id="exportData">
+                        <i class="fas fa-download"></i>Export
+                    </button>
+                    <button class="btn btn-primary btn-sm" id="fullscreenToggle">
+                        <i class="fas fa-expand"></i>Fullscreen
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="content-wrapper">
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="container-fluid px-4">
+            <div class="footer-content">
+                <div class="footer-left">
+                    <span>&copy; 2024 IIS Request Tracker - Built with <i class="fas fa-heart text-danger"></i></span>
+                </div>
+                <div class="footer-right">
+                    <a asp-area="" asp-controller="Docs" asp-action="Index" class="footer-link">Documentation</a>
+                    <a asp-area="" asp-controller="Support" asp-action="Index" class="footer-link">Support</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Privacy" class="footer-link">Privacy</a>
+                    <div class="footer-status">
+                        <span class="status-dot status-online"></span>
+                        <span class="status-text">All Systems Operational</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/layout-enhancements.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <style>
+        /* Global Styles */
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #06b6d4;
+            --dark-color: #1f2937;
+            --light-color: #f8fafc;
+            --border-color: #e5e7eb;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --border-radius: 8px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            background: #f1f5f9;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 1;
+            visibility: visible;
+            transition: var(--transition);
+        }
+
+            .loading-overlay.hidden {
+                opacity: 0;
+                visibility: hidden;
+            }
+
+        .loading-spinner {
+            text-align: center;
+        }
+
+        .spinner-ring {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @@keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Header Styles */
+        .main-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .navbar {
+            padding: 0;
+            background: transparent !important;
+        }
+
+        .navbar-brand {
+            text-decoration: none;
+            color: white !important;
+            margin-right: 2rem;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: white;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+
+        /* Custom Navbar Toggler */
+        .custom-toggler {
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 8px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+        }
+
+            .custom-toggler span {
+                display: block;
+                width: 20px;
+                height: 2px;
+                background: white;
+                border-radius: 1px;
+                transition: var(--transition);
+            }
+
+            .custom-toggler[aria-expanded="true"] span:nth-child(1) {
+                transform: translateY(6px) rotate(45deg);
+            }
+
+            .custom-toggler[aria-expanded="true"] span:nth-child(2) {
+                opacity: 0;
+            }
+
+            .custom-toggler[aria-expanded="true"] span:nth-child(3) {
+                transform: translateY(-6px) rotate(-45deg);
+            }
+
+        /* Navigation Links */
+        .navbar-nav .nav-link {
+            color: rgba(255, 255, 255, 0.85) !important;
+            font-weight: 500;
+            padding: 12px 16px !important;
+            border-radius: 6px;
+            margin: 0 4px;
+            transition: var(--transition);
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .navbar-nav .nav-link:hover {
+                color: white !important;
+                background: rgba(255, 255, 255, 0.1);
+                transform: translateY(-1px);
+            }
+
+            .navbar-nav .nav-link.active {
+                color: white !important;
+                background: rgba(255, 255, 255, 0.15);
+            }
+
+        .nav-indicator {
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+        }
+
+        /* Search Container */
+        .search-container {
+            position: relative;
+            margin: 8px 0;
+        }
+
+        .search-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 8px 16px 8px 55px;
+            color: white;
+            font-size: 13px;
+            width: 250px;
+            transition: var(--transition);
+        }
+
+            .search-input::placeholder {
+                color: rgba(255, 255, 255, 0.6);
+            }
+
+            .search-input:focus {
+                outline: none;
+                background: rgba(255, 255, 255, 0.15);
+                border-color: rgba(255, 255, 255, 0.3);
+                width: 300px;
+            }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+        }
+
+        /* Notification Bell */
+        .notification-bell {
+            position: relative;
+            color: rgba(255, 255, 255, 0.85) !important;
+            padding: 12px !important;
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+
+            .notification-bell:hover {
+                background: rgba(255, 255, 255, 0.1);
+                color: white !important;
+            }
+
+        .notification-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: var(--danger-color);
+            color: white;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+        }
+
+        /* User Profile */
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.85) !important;
+            padding: 8px 12px !important;
+            border-radius: 20px;
+            transition: var(--transition);
+        }
+
+            .user-profile:hover {
+                background: rgba(255, 255, 255, 0.1);
+                color: white !important;
+            }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+            .user-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 500;
+            display: none;
+        }
+
+        @@media (min-width: 1200px) {
+            .user-name {
+                display: block;
+            }
+        }
+
+        /* Dropdown Menus */
+        .modern-dropdown,
+        .notification-dropdown,
+        .user-dropdown {
+            border: none;
+            box-shadow: var(--shadow-lg);
+            border-radius: var(--border-radius);
+            padding: 8px 0;
+            margin-top: 8px;
+            background: white;
+            min-width: 280px;
+        }
+
+        .dropdown-item {
+            padding: 12px 20px;
+            font-size: 13px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: var(--transition);
+        }
+
+            .dropdown-item:hover {
+                background: #f8fafc;
+                color: var(--primary-color);
+            }
+
+            .dropdown-item i {
+                width: 16px;
+                font-size: 14px;
+            }
+
+        /* Notification Dropdown */
+        .notification-dropdown {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .dropdown-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .notification-item {
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+            .notification-item:last-child {
+                border-bottom: none;
+            }
+
+        .notification-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+            .notification-content:hover {
+                background: #f8fafc;
+            }
+
+        .notification-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .notification-details {
+            flex: 1;
+        }
+
+        .notification-title {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        .notification-time {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .dropdown-footer {
+            border-top: 1px solid var(--border-color);
+            padding: 12px 20px;
+        }
+
+        .view-all-link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* User Dropdown */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+        }
+
+        .user-avatar-large {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+            .user-avatar-large img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .user-name-large {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .user-email {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Breadcrumb */
+        .breadcrumb-container {
+            background: rgba(255, 255, 255, 0.1);
+            /* backdrop-filter: blur(10px); */
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 0;
+        }
+
+        .breadcrumb {
+            background: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .breadcrumb-item {
+            font-size: 12px;
+        }
+
+            .breadcrumb-item a,
+            .breadcrumb-item.active {
+                color: rgba(255, 255, 255, 0.8);
+                text-decoration: none;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+                .breadcrumb-item a:hover {
+                    color: white;
+                }
+
+            .breadcrumb-item.active {
+                color: white;
+                font-weight: 500;
+            }
+
+        .page-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .page-actions .btn {
+                font-size: 12px;
+                padding: 6px 12px;
+                border-radius: 6px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+        .btn-outline-primary {
+            border-color: rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+            .btn-outline-primary:hover {
+                background: rgba(255, 255, 255, 0.1);
+                border-color: rgba(255, 255, 255, 0.4);
+                color: white;
+            }
+
+        .btn-primary {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background: rgba(255, 255, 255, 0.2);
+                border-color: rgba(255, 255, 255, 0.3);
+            }
+
+        /* Main Content */
+        .main-content {
+            min-height: calc(100vh - 160px);
+            padding: 0;
+        }
+
+        .content-wrapper {
+            padding: 0;
+        }
+
+        /* Footer */
+        .main-footer {
+            background: white;
+            border-top: 1px solid var(--border-color);
+            padding: 16px 0;
+            margin-top: auto;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .footer-left {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .footer-right {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .footer-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13px;
+            transition: var(--transition);
+        }
+
+            .footer-link:hover {
+                color: var(--primary-color);
+            }
+
+        .footer-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-online {
+            background: var(--success-color);
+            animation: pulse 2s infinite;
+        }
+
+        .status-text {
+            color: var(--text-secondary);
+        }
+
+        /* Back to Top Button */
+        .back-to-top {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 48px;
+            height: 48px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            transition: var(--transition);
+            box-shadow: var(--shadow-lg);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+        }
+
+            .back-to-top.visible {
+                opacity: 1;
+                visibility: visible;
+                transform: translateY(0);
+            }
+
+            .back-to-top:hover {
+                background: var(--secondary-color);
+                transform: translateY(-2px);
+                box-shadow: 0 12px 20px -8px rgba(102, 126, 234, 0.4);
+            }
+
+        /* Animations */
+        @@keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @@keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+            }
+
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        /* Responsive Design */
+        @@media (max-width: 991px) {
+            .search-container {
+                order: 1;
+                width: 100%;
+                margin: 16px 0 8px;
+            }
+
+            .search-input {
+                width: 100%;
+            }
+
+                .search-input:focus {
+                    width: 100%;
+                }
+
+            .navbar-nav {
+                padding-top: 16px;
+            }
+
+                .navbar-nav .nav-link {
+                    margin: 2px 0;
+                    border-radius: 6px;
+                }
+
+            .user-name {
+                display: block;
+            }
+
+            .brand-subtitle {
+                display: none;
+            }
+
+            .page-actions {
+                margin-top: 8px;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-right {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .container-fluid {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+
+            .brand-text {
+                display: none;
+            }
+
+            .modern-dropdown,
+            .notification-dropdown,
+            .user-dropdown {
+                min-width: 260px;
+                margin-left: -120px;
+            }
+
+            .back-to-top {
+                bottom: 16px;
+                right: 16px;
+                width: 44px;
+                height: 44px;
+            }
+        }
+
+        /* Dark Mode Support */
+        @@media (prefers-color-scheme: dark) {
+            .search-input {
+                background: rgba(255, 255, 255, 0.05);
+                border-color: rgba(255, 255, 255, 0.1);
+            }
+
+                .search-input:focus {
+                    background: rgba(255, 255, 255, 0.1);
+                    border-color: rgba(255, 255, 255, 0.2);
+                }
+        }
+
+        /* Focus States for Accessibility */
+        .navbar-nav .nav-link:focus,
+        .search-input:focus,
+        .btn:focus,
+        .dropdown-item:focus {
+            outline: 2px solid rgba(255, 255, 255, 0.5);
+            outline-offset: 2px;
+        }
+
+        .dropdown-item:focus {
+            outline-color: var(--primary-color);
+        }
+
+        /* Print Styles */
+        @@media print {
+            .main-header, .main-footer, .back-to-top {
+                display: none;
+            }
+
+            .main-content {
+                min-height: auto;
+            }
+        }
+
+        /* High Contrast Mode */
+        @@media (prefers-contrast: high) {
+            .navbar-nav .nav-link {
+                border: 1px solid rgba(255, 255, 255, 0.3);
+            }
+
+            .search-input {
+                border-width: 2px;
+            }
+
+            .notification-badge {
+                border: 2px solid white;
+            }
+        }
+
+        /* Reduced Motion */
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #94a3b8;
+            }
+
+        /* Selection Styles */
+        ::selection {
+            background: rgba(102, 126, 234, 0.2);
+            color: var(--text-primary);
+        }
+
+        ::-moz-selection {
+            background: rgba(102, 126, 234, 0.2);
+            color: var(--text-primary);
+        }
+    </style>
+</body>
+</html>
